@@ -1,8 +1,8 @@
 /*
 project: 01
-author: 
-email: 
-student id: 
+author: Michael Moore 
+email: mmoore10@umbc.edu
+student id: SJ50413
 description: a simple linux shell designed to perform basic linux commands
 */
 
@@ -19,13 +19,13 @@ In this project, you are going to implement a number of functions to
 create a simple linux shell interface to perform basic linux commands
 */
 
-/* 
-DEFINE THE FUNCTION PROTOTYPES
-user_prompt_loop()
-get_user_command()
-parse_command()
-execute_command()
-*/
+
+int user_prompt_loop();
+char* get_user_command();
+char** parse_command(char* command);
+void execute_command(char** parsed_command);
+
+
 
 int main(int argc, char **argv)
 {
@@ -37,10 +37,15 @@ int main(int argc, char **argv)
 	function to get user input repeatedly until the user enters the "exit" command.
     */
 
-    /*
-    ENTER YOUR CODE HERE
-    */
+	if(argc > 1){
+		fprintf(stderr, "No arguments are supported\n");
+	}
+	else{
+		user_prompt_loop();
+	}
+	return 0;
 }
+
 
 /*
 user_prompt_loop():
@@ -51,10 +56,8 @@ send it to the execute_command() function. If the user decides to exit, then exi
 with the user given value. 
 */
 
-/*user_prompt_loop()*/
+int user_prompt_loop()
 {
-    // initialize variables
-
     /*
     loop:
         1. prompt the user to type command by printing >>
@@ -100,9 +103,19 @@ with the user given value.
         or any other useful functions
     */
 
-    /*
-    ENTER YOUR CODE HERE
-    */
+	// initialize variables
+	int cont = 1;
+        char* command;
+        char** parsed_command;
+
+        while(cont){
+                printf(">> ");
+                command = get_user_command();
+                parsed_command = parse_command(command);
+		printf("%s", parsed_command[0]);
+		execute_command(parsed_command);
+        }
+	return 0;
 }
 
 /*
@@ -110,16 +123,37 @@ get_user_command():
 Take input of arbitrary size from the user and return to the user_prompt_loop()
 */
 
-/*get_user_command()*/
+char* get_user_command()
 {
     /*
     Functions you may need: 
         malloc(), realloc(), getline(), fgetc(), or any other similar functions
     */
 
-    /*
-    ENTER YOUR CODE HERE
-    */
+	char* command = NULL;
+        char* tmp = NULL;
+        size_t size = 0;
+        size_t index = 0;
+        int chunk = 10;
+        int ch = EOF;
+
+        while(ch){
+                ch = getc(stdin);
+                if(ch == EOF || ch == '\n')
+                        ch = 0;
+                if(size <= index){
+                        size += chunk;
+                        tmp = realloc(command, size);
+                        if(!tmp){
+                                free(command);
+                                command = NULL;
+                                break;
+                        }
+			command = tmp;
+                }
+                command[index++] = ch;
+        }
+        return command;
 }
 
 /*
@@ -133,16 +167,30 @@ Example:
     parsed output: ["echo", "hello", "world", NULL]
 */
 
-/*parse_command()*/
+char** parse_command(char* command)
 {
     /*
     Functions you may need: 
         malloc(), realloc(), free(), strlen(), first_unquoted_space(), unescape()
     */
+	char** parsed = NULL; // Holds the parsed command
+	char* item = NULL; // Holds the current item from the parsed command
+	int index = 0;	// Index of the parsed variable 
+	item = strtok(command, " "); // Tokenizes the first item of the command
+	while(item != NULL){
+		// Allocates memory for each item and adds it to the parsed array
+		parsed = (char**)realloc(parsed, (index + 1) * sizeof(char*));
+		parsed[index] = (char*)malloc((strlen(item) + 1) * sizeof(char));
+		strcpy(parsed[index], item);
+		index++;
+		item = strtok(NULL, " ");
+	}
 
-    /*
-    ENTER YOUR CODE HERE
-    */
+	// Add NULL to the end of the array
+	parsed = (char**)realloc(parsed, (index + 1) * sizeof(char*));
+	parsed[index] = NULL;
+
+	return parsed; // Return parsed command
 }
 
 /*
@@ -151,14 +199,26 @@ Execute the parsed command if the commands are neither /proc nor exit;
 fork a process and execute the parsed command inside the child process
 */
 
-/*execute_command()*/
+void execute_command(char** parsed_command)
 {
     /*
     Functions you may need: 
         fork(), execvp(), waitpid(), and any other useful function
     */
 
-    /*
-    ENTER YOUR CODE HERE
-    */
+    	pid_t pid = fork();
+	if(pid == -1){
+		printf("\nFailed to fork child process\n");
+		return;
+	}
+	else if(pid == 0){
+		if(execvp(parsed_command[0], parsed_command) < 0){
+			printf("\nCouldn't execute command\n");
+		}
+		exit(0);
+	}
+	else{
+		wait(NULL);
+		return;
+	}
 }

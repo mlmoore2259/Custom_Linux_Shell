@@ -24,7 +24,7 @@ int user_prompt_loop();
 char* get_user_command();
 char** parse_command(char* command);
 void execute_command(char** parsed_command);
-
+void print_proc(char** parsed_command);
 
 
 int main(int argc, char **argv)
@@ -104,16 +104,53 @@ int user_prompt_loop()
     */
 
 	// initialize variables
-	int cont = 1;
         char* command;
         char** parsed_command;
 
-        while(cont){
-                printf(">> ");
+        while(1){
+                printf("$ ");
                 command = get_user_command();
                 parsed_command = parse_command(command);
-		printf("%s", parsed_command[0]);
-		execute_command(parsed_command);
+		if(strcmp(parsed_command[0], "exit") == 0){
+                        int i = 0;
+                        while(parsed_command[i] != NULL){
+                                free(parsed_command[i]);
+                                i++;
+                        }
+                        free(parsed_command);
+                        free(command);
+			exit(0);
+		}
+		else if(strcmp(parsed_command[0], "/proc") == 0){
+                        
+                }
+		else if(strcmp(parsed_command[0], "cd") == 0){
+			if(parsed_command[1] == NULL){
+				chdir(getenv("HOME"));
+			}
+			else{
+				if(chdir(parsed_command[1]) == -1){
+					printf("Directory does not exist");
+				}
+			}
+			int i = 0;
+                        while(parsed_command[i] != NULL){
+                                free(parsed_command[i]);
+                                i++;
+                        }
+                        free(parsed_command);
+                        free(command);
+		}
+		else{
+			execute_command(parsed_command);
+			int i = 0;
+			while(parsed_command[i] != NULL){
+				free(parsed_command[i]);
+				i++;
+			}
+			free(parsed_command);
+			free(command);
+		}
         }
 	return 0;
 }
@@ -220,5 +257,23 @@ void execute_command(char** parsed_command)
 	else{
 		wait(NULL);
 		return;
+	}
+}
+
+
+void print_proc(char** parsed_command){
+	if(strcmp(parsed_command[0], "/cpuinfo") == 0){
+	}
+	if(strcmp(parsed_command[0], "/loadavg") == 0){
+	}
+	if(strcmp(parsed_command[0], "/filesystems") == 0){
+	}
+	if(strcmp(parsed_command[0], "/mounts") == 0){
+	}
+	if(strcmp(parsed_command[0], "/pid/status") == 0){
+	}
+	if(strcmp(parsed_command[0], "/pid/eviron") == 0){
+	}
+	if(strcmp(parsed_command[0], "/pid/sched") == 0){
 	}
 }

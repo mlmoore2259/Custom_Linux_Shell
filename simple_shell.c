@@ -36,7 +36,8 @@ int main(int argc, char **argv)
 	are not supported, then reprompt user again, otherwise call the user_prompt_loop()
 	function to get user input repeatedly until the user enters the "exit" command.
     */
-
+	
+	// Checks for any arguments, if so prints an error message
 	if(argc > 1){
 		fprintf(stderr, "No arguments are supported\n");
 	}
@@ -104,53 +105,63 @@ int user_prompt_loop()
     */
 
 	// initialize variables
-        char* command;
-        char** parsed_command;
+        char* command; // Holds the full command given by user
+        char** parsed_command; // Holds an array of the parsed command 
 
         while(1){
-                printf("$ ");
+		// Prompt user, get command, parse command
+                printf(">> ");
                 command = get_user_command();
                 parsed_command = parse_command(command);
+		// Exit case
 		if(strcmp(parsed_command[0], "exit") == 0){
+			// Exit is passed with arguments
+			if(parsed_command[1] != NULL){
+				printf("Exit Status: %s\n", parsed_command[1]);
+			}
+			// Exit is not passed with arguments
+			else{
+				printf("Exited\n");
+			} 
+			
+			// Free memory
                         int i = 0;
                         while(parsed_command[i] != NULL){
                                 free(parsed_command[i]);
                                 i++;
                         }
                         free(parsed_command);
-                        free(command);
+                        free(command); 
 			exit(0);
 		}
-		else if(strcmp(parsed_command[0], "/proc") == 0){
-                        
+		// Proc file case
+		else if(strncmp(parsed_command[0], "/proc", 4) == 0){
+                        print_proc(parsed_command);
                 }
+		// cd command case
 		else if(strcmp(parsed_command[0], "cd") == 0){
 			if(parsed_command[1] == NULL){
 				chdir(getenv("HOME"));
 			}
 			else{
 				if(chdir(parsed_command[1]) == -1){
-					printf("Directory does not exist");
+					printf("Directory does not exist\n");
 				}
 			}
-			int i = 0;
-                        while(parsed_command[i] != NULL){
-                                free(parsed_command[i]);
-                                i++;
-                        }
-                        free(parsed_command);
-                        free(command);
 		}
+		// Execute the command
 		else{
 			execute_command(parsed_command);
-			int i = 0;
-			while(parsed_command[i] != NULL){
-				free(parsed_command[i]);
-				i++;
-			}
-			free(parsed_command);
-			free(command);
 		}
+
+		// Free the memory
+		int i = 0;
+                while(parsed_command[i] != NULL){
+                	free(parsed_command[i]);
+                        i++;
+                }
+                free(parsed_command);
+                free(command);
         }
 	return 0;
 }
@@ -166,27 +177,30 @@ char* get_user_command()
     Functions you may need: 
         malloc(), realloc(), getline(), fgetc(), or any other similar functions
     */
-
+	
+	// Initialize varibales to read in command
 	char* command = NULL;
-        char* tmp = NULL;
+        char* temp = NULL;
         size_t size = 0;
         size_t index = 0;
         int chunk = 10;
         int ch = EOF;
 
         while(ch){
+		// Get cahr and check for end of file
                 ch = getc(stdin);
                 if(ch == EOF || ch == '\n')
                         ch = 0;
+		// Reallocate memory as chars are read in 
                 if(size <= index){
                         size += chunk;
-                        tmp = realloc(command, size);
-                        if(!tmp){
+                        temp = realloc(command, size);
+                        if(!temp){
                                 free(command);
                                 command = NULL;
                                 break;
                         }
-			command = tmp;
+			command = temp;
                 }
                 command[index++] = ch;
         }
@@ -243,14 +257,14 @@ void execute_command(char** parsed_command)
         fork(), execvp(), waitpid(), and any other useful function
     */
 
-    	pid_t pid = fork();
+    	pid_t pid = fork(); // Process ID
 	if(pid == -1){
-		printf("\nFailed to fork child process\n");
+		fprintf(stderr, "Failed to fork child process\n");
 		return;
 	}
 	else if(pid == 0){
 		if(execvp(parsed_command[0], parsed_command) < 0){
-			printf("\nCouldn't execute command\n");
+			fprintf(stderr, "Couldn't execute command\n");
 		}
 		exit(0);
 	}
@@ -261,19 +275,20 @@ void execute_command(char** parsed_command)
 }
 
 
+// Function to print information from a proc file 
 void print_proc(char** parsed_command){
-	if(strcmp(parsed_command[0], "/cpuinfo") == 0){
+	FILE *file; // File to be read in from
+	char buffer[256]; // Buffer size
+	file = fopen(parsed_command[0], "r"); // Open proc file
+	// Unable to open file
+	if(file == NULL){
+		fprintf(stderr, "Unable to open proc file\n");
+		return;
 	}
-	if(strcmp(parsed_command[0], "/loadavg") == 0){
+	// Read in file and print to user until end of file is reached
+	while(fgets(buffer, sizeof(buffer), file) != NULL){
+		printf("%s", buffer);
 	}
-	if(strcmp(parsed_command[0], "/filesystems") == 0){
-	}
-	if(strcmp(parsed_command[0], "/mounts") == 0){
-	}
-	if(strcmp(parsed_command[0], "/pid/status") == 0){
-	}
-	if(strcmp(parsed_command[0], "/pid/eviron") == 0){
-	}
-	if(strcmp(parsed_command[0], "/pid/sched") == 0){
-	}
+	fclose(file);
+	return;
 }

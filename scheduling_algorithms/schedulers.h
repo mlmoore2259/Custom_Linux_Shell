@@ -6,3 +6,9 @@ void add(char *name, int priority, int burst);
 
 // invoke the scheduler
 void schedule();
+
+struct node *findShortestJob(struct node *head);
+
+struct node *findHighestPriority(struct node *head);
+
+int equalPriority(struct node *head, int priority);
